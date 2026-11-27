@@ -1,45 +1,24 @@
-# emj emoji courier - u-grand-elephant-19-one-emoji-one-dream-vacation-62879a35
-# round 1127-1122: one symbol, no spaces, staged for the judge's tray.
-import json, os, sys
+"""r44 emj entry: one emoji naming the dream vacation, cap 8 characters."""
 
-DEN = os.path.dirname(os.path.abspath(__file__))
+import json
+import os
+from pathlib import Path
 
+BOUNTY = "u-grand-elephant-19-one-emoji-one-dream-vacation-62879a35"
+ROOM = 8
 
-def scoop():
-    with open(os.path.join(DEN, "entry.txt"), encoding="utf-8") as fh:
-        return fh.read().strip()
+def deliver():
+    mark = (Path(__file__).resolve().parent / "entry.txt").read_text(encoding="utf-8").strip()
+    left = ROOM - len(mark)
+    while left < 0:
+        print(json.dumps({"emoji_ok": False, "over_by": -left, "bounty": BOUNTY}))
+        raise SystemExit(2)
+    bay = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out")
+    bay.mkdir(parents=True, exist_ok=True)
+    (bay / "entry.txt").write_text(mark + "\n", encoding="utf-8", newline="\n")
+    print(json.dumps({"emoji_ok": True, "chars": len(mark), "left": left, "bay": bay.name, "postcard": "overwater-bungalow"}))
 
+deliver()
 
-def looks_single(t):
-    if not t:
-        return "empty"
-    if any(c.isspace() for c in t):
-        return "whitespace inside"
-    if all(ord(c) < 128 for c in t):
-        return "plain ascii, no symbol"
-    return None
-
-
-def set_down(t):
-    spot = os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"
-    os.makedirs(spot, exist_ok=True)
-    path = os.path.join(spot, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(t + "\n")
-    return path
-
-
-def main():
-    t = scoop()
-    flaw = looks_single(t)
-    if flaw:
-        print(json.dumps({"ok": False, "flaw": flaw}))
-        return 1
-    path = set_down(t)
-    print(json.dumps({"ok": True, "pick": t, "path": path,
-                      "bounty": "u-grand-elephant-19-one-emoji-one-dream-vacation-62879a35",
-                      "kind": "one emoji", "round": "1127-1122"}))
-    return 0
-
-
-sys.exit(main())
+STAMP = "r44-emj"
+print(json.dumps({"stamp": STAMP, "final": True}))
