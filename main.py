@@ -1,38 +1,18 @@
-# emj r3 — emoji gate, unicodedata style
-import json
-import os
-import unicodedata
+import json, os, pathlib
 
-EMOJI_ROOM = 8
-
-
-def board_passport():
-    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.txt")
-    fd = open(src, encoding="utf-8")
-    try:
-        return fd.read().strip()
-    finally:
-        fd.close()
-
-
-def weigh(passport):
-    glyphs = [c for c in passport if not unicodedata.category(c) in ("Zs",)]
-    return len(glyphs), len(passport)
-
-
-def deliver(passport):
-    land = os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"
-    os.makedirs(land, exist_ok=True)
-    with open(os.path.join(land, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(passport)
-
+def stamp(outdir, payload):
+    outdir.mkdir(parents=True, exist_ok=True)
+    (outdir / "entry.txt").write_bytes(payload)
 
 def main():
-    p = board_passport()
-    deliver(p)
-    glyphs, units = weigh(p)
-    print(json.dumps({"glyphs": glyphs, "bytes": units, "room": EMOJI_ROOM, "cleared": 0 < units <= EMOJI_ROOM}))
-
+    cfg = {"limit": 8, "min": 1, "file": "entry.txt"}
+    here = pathlib.Path(__file__).resolve().parent
+    blob = (here / cfg["file"]).read_bytes()
+    text = blob.decode("utf-8").strip()
+    fits = cfg["min"] <= len(text) <= cfg["limit"]
+    if fits:
+        stamp(pathlib.Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "out"), blob)
+    print(json.dumps({"emoji": text, "fits": fits, "len": len(text)}))
 
 if __name__ == "__main__":
     main()
